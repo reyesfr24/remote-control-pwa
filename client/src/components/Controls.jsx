@@ -2,31 +2,53 @@ import { useEffect, useRef, useState } from 'react';
 import { Btn, Card } from './ui.jsx';
 
 // Lo más usado: botones grandes que llenan la columna derecha, al alcance del pulgar.
-export function MediaCard({ send, seekSeconds }) {
+export function MediaCard({ send, seekSeconds, phone, status }) {
+  const title = status?.title?.trim();
+  const app = status?.process?.trim().replace(/\.exe$/i, '');
+  const showApp = app && app.toLowerCase() !== title?.toLowerCase();
+  const next = <Btn icon="next" title="Siguiente" onPress={() => send({ type: 'media', action: 'next' })} />;
   return (
     <Card title="Reproducción" className="media">
+      {phone && (
+        <div className="media-info">
+          <strong>{title || app || 'Sin ventana activa'}</strong>
+          <span>{title && showApp ? app : title || app ? 'Ventana activa' : 'Audio del PC'}</span>
+        </div>
+      )}
       <div className="media-main">
-        <Btn icon="back10" className="hero" title={`Retroceder ${seekSeconds} s`} repeat onPress={() => send({ type: 'seek', dir: -1 })}>
-          <span className="btn-badge">{seekSeconds} s</span>
+        <Btn icon={phone ? 'seekBack' : 'back10'} className="hero" title={`Retroceder ${seekSeconds} s`} repeat onPress={() => send({ type: 'seek', dir: -1 })}>
+          <span className="btn-badge">{seekSeconds}{!phone && ' s'}</span>
         </Btn>
-        <Btn icon="playpause" className="hero accent" title="Reproducir / pausa" onPress={() => send({ type: 'media', action: 'playpause' })} />
-        <Btn icon="fwd10" className="hero" title={`Avanzar ${seekSeconds} s`} repeat onPress={() => send({ type: 'seek', dir: 1 })}>
-          <span className="btn-badge">{seekSeconds} s</span>
+        <Btn icon={phone ? 'play' : 'playpause'} className="hero accent" title="Reproducir / pausa" onPress={() => send({ type: 'media', action: 'playpause' })} />
+        <Btn icon={phone ? 'seekForward' : 'fwd10'} className="hero" title={`Avanzar ${seekSeconds} s`} repeat onPress={() => send({ type: 'seek', dir: 1 })}>
+          <span className="btn-badge">{seekSeconds}{!phone && ' s'}</span>
         </Btn>
       </div>
-      <div className="media-row">
-        <Btn icon="fullscreen" label="Vídeo" title="Pantalla completa del reproductor (tecla F)" onPress={() => send({ type: 'fullscreenPlayer', method: 'key' })} />
-        <Btn label="F11" title="Pantalla completa del navegador" onPress={() => send({ type: 'key', name: 'f11' })} />
-        <Btn label="Espacio" title="Pausa en la mayoría de reproductores" onPress={() => send({ type: 'key', name: 'space' })} />
-      </div>
+      {!phone && <PlayerKeys send={send} desktop />}
       <div className="media-row small">
+        {phone && <Btn icon="fullscreen" title="Pantalla completa del reproductor (tecla F)" onPress={() => send({ type: 'fullscreenPlayer', method: 'key' })} />}
         <Btn icon="prev" title="Anterior" onPress={() => send({ type: 'media', action: 'prev' })} />
-        <Btn icon="next" title="Siguiente" onPress={() => send({ type: 'media', action: 'next' })} />
+        {!phone && next}
         <Btn icon="subtitles" title="Subtítulos (tecla C)" onPress={() => send({ type: 'key', name: 'c' })} />
+        {phone && next}
         <Btn icon="mute" title="Silenciar el vídeo (tecla M)" onPress={() => send({ type: 'key', name: 'm' })} />
-        <Btn icon="dblclick" title="Doble clic en el centro de la ventana (pantalla completa en muchos reproductores)" onPress={() => send({ type: 'fullscreenPlayer', method: 'dblclick' })} />
+        {!phone && <Btn icon="dblclick" title="Doble clic en el centro de la ventana (pantalla completa en muchos reproductores)" onPress={() => send({ type: 'fullscreenPlayer', method: 'dblclick' })} />}
       </div>
     </Card>
+  );
+}
+
+export function PlayerKeys({ send, desktop = false }) {
+  return (
+    <div className="media-row">
+      {desktop ? (
+        <Btn icon="fullscreen" label="Vídeo" title="Pantalla completa del reproductor (tecla F)" onPress={() => send({ type: 'fullscreenPlayer', method: 'key' })} />
+      ) : (
+        <Btn icon="dblclick" label="Doble clic" title="Doble clic en el centro de la ventana (pantalla completa en muchos reproductores)" onPress={() => send({ type: 'fullscreenPlayer', method: 'dblclick' })} />
+      )}
+      <Btn label="F11" title="Pantalla completa del navegador" onPress={() => send({ type: 'key', name: 'f11' })} />
+      <Btn label="Espacio" title="Pausa en la mayoría de reproductores" onPress={() => send({ type: 'key', name: 'space' })} />
+    </div>
   );
 }
 

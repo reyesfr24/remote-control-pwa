@@ -7,21 +7,22 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Mando PC" />
+    <meta name="theme-color" media="(max-width: 600px) and (orientation: portrait)" content="#090f19" />
     <meta name="theme-color" content="#07080b" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/glacial-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/glacial-180.png" />
     <title>Mando PC</title>
   </head>
   <body>
     <style>
       #startup {
         position: fixed; inset: 0; display: grid; place-content: center;
-        text-align: center; background: #07080b; color: white; font: 16px system-ui;
+        text-align: center; background: #090f19; color: white; font: 16px system-ui;
       }
       #startup button {
-        background: #d4a531; color: #1a1404; border: 0; border-radius: 12px;
+        background: #90c9f8; color: #0a1a2a; border: 0; border-radius: 22px;
         padding: 14px 24px; font: inherit; font-weight: 600;
       }
       #root:not(:empty) + #startup { display: none; }

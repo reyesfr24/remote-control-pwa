@@ -41,7 +41,7 @@ export default function Pairing({ onPaired, reason }) {
   return (
     <div className="pairing">
       <form className="pairing-card" onSubmit={submit}>
-        <img src="/icon-192.png" alt="" width="72" height="72" />
+        <img src="/glacial-192.png" alt="" width="72" height="72" />
         <h1>Emparejar con el PC</h1>
         <p>
           {isPin ? (

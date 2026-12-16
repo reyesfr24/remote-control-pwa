@@ -2,6 +2,10 @@ import { useEffect, useRef } from 'react';
 
 // Iconos de trazo (24x24) dibujados a mano para no depender de librerías.
 const PATHS = {
+  gestures: 'M8 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v5a8 8 0 0 1-8 8c-3 0-5-1.6-6.5-4l-3.1-5a1.8 1.8 0 0 1 2.8-2.2L8 13Z',
+  cursor: 'M5 2l15 13-7 .2 3.5 6-3.4 1.6-3.3-6.2L5 21z',
+  seekBack: 'M12 5a8.6 8.6 0 1 1-6.4 2.9M12 2 9 5l3 3',
+  seekForward: 'M12 5a8.6 8.6 0 1 0 6.4 2.9M12 2l3 3-3 3',
   play: 'M7 5v14l11-7z',
   playpause: 'M5 5v14l8-7zM15 5v14M19 5v14',
   back10: 'M11 7 6 12l5 5M18 7l-5 5 5 5',

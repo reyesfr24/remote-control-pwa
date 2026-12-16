@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BrowserCard, KeysCard, MediaCard, VolumeCard } from './components/Controls.jsx';
+import { BrowserCard, KeysCard, MediaCard, PlayerKeys, VolumeCard } from './components/Controls.jsx';
 import KeyboardCapture from './components/KeyboardCapture.jsx';
 import Pairing from './components/Pairing.jsx';
 import PowerSheet, { formatLeft, useNow } from './components/PowerSheet.jsx';
@@ -40,13 +40,9 @@ function StatusBar({ conn, host, latency, status, timer, onPower, onSettings, on
   return (
     <header className="topbar">
       {onMore ? (
-        <div className="phone-status">
-          <div className={`conn conn-${conn}`} role="status">
-            <span className="dot" />
-            <span>{CONN_LABEL[conn]}</span>
-            {conn === 'online' && host && <small>{host}</small>}
-          </div>
-          <b>{conn === 'online' ? status?.title || 'Sin ventana activa' : 'Mando PC'}</b>
+        <div className={`conn conn-${conn}`} role="status">
+          <span className="dot" />
+          <span>{conn === 'online' ? host || 'PC conectado' : CONN_LABEL[conn]}</span>
         </div>
       ) : (
         <>
@@ -113,6 +109,7 @@ function SettingsSheet({ prefs, setPrefs, onClose, onUnpair }) {
 function MoreSheet({ shortcuts, send, kbActive, onKeyboard, onEditShortcuts, onSettings, onDim, dim, onClose }) {
   return (
     <Modal title="Más controles" onClose={onClose}>
+      <PlayerKeys send={send} />
       <ShortcutGrid shortcuts={shortcuts} send={send} onEdit={onEditShortcuts} onOpened={onClose} />
       <KeysCard send={send} onKeyboard={onKeyboard} keyboardActive={kbActive} />
       <BrowserCard send={send} />
@@ -228,7 +225,7 @@ export default function App() {
   const toggleKeyboard = () => (kbActive ? kb.current.close() : kb.current.open());
   const toggleDim = () => setPrefs({ ...prefs, dim: !prefs.dim });
   const touchpad = <Touchpad send={send} sensitivity={prefs.sensitivity} scrollSensitivity={prefs.scrollSensitivity} onSeek={onSeek} />;
-  const media = <MediaCard send={send} seekSeconds={hello?.seekSeconds ?? 10} />;
+  const media = <MediaCard phone={isPhone} status={status} send={send} seekSeconds={hello?.seekSeconds ?? 10} />;
 
   return (
     <div className={`app ${isPhone ? 'phone' : ''} ${prefs.dim ? 'dim' : ''} ${conn !== 'online' ? 'disconnected' : ''}`}>
@@ -250,21 +247,26 @@ export default function App() {
           {/* Los botones van fuera del touchpad (hermanos, no hijos) para que tocarlos no haga clic en el PC. */}
           <div className="pad-wrap">
             {touchpad}
-            <button type="button" className="gesture-help" onClick={() => setSheet('gestures')}>
-              Guía de gestos
-            </button>
-            <Btn
-              icon="minimize"
-              className="round pad-fab minimize-fab"
-              title="Minimizar la ventana de la pantalla"
-              onPress={() => send({ type: 'window.minimize' })}
-            />
-            <Btn
-              icon="keyboard"
-              className={`round pad-fab kbd-fab ${kbActive ? 'accent' : ''}`}
-              title={kbActive ? 'Ocultar teclado' : 'Teclado'}
-              onPress={toggleKeyboard}
-            />
+            <div className="pad-caption" aria-hidden="true">
+              <Icon name="cursor" size={38} />
+              Panel táctil
+            </div>
+            <div className="pad-tools">
+              <Btn
+                icon="minimize"
+                label="Minimizar"
+                title="Minimizar la ventana de la pantalla"
+                onPress={() => send({ type: 'window.minimize' })}
+              />
+              <Btn icon="gestures" label="Gestos" onPress={() => setSheet('gestures')} />
+              <Btn
+                icon="keyboard"
+                className={`kbd-fab ${kbActive ? 'accent' : ''}`}
+                label={kbActive ? 'Ocultar' : 'Teclado'}
+                title={kbActive ? 'Ocultar teclado' : 'Teclado'}
+                onPress={toggleKeyboard}
+              />
+            </div>
           </div>
           {media}
           <VolumeCard send={send} level={volume.level} muted={volume.muted} compact />
