@@ -15,7 +15,27 @@
     <title>Mando PC</title>
   </head>
   <body>
+    <style>
+      #startup {
+        position: fixed; inset: 0; display: grid; place-content: center;
+        text-align: center; background: #07080b; color: white; font: 16px system-ui;
+      }
+      #startup button {
+        background: #d4a531; color: #1a1404; border: 0; border-radius: 12px;
+        padding: 14px 24px; font: inherit; font-weight: 600;
+      }
+      #root:not(:empty) + #startup { display: none; }
+    </style>
     <div id="root"></div>
+    <div id="startup">
+      <p role="status">Abriendo Mando PC…</p>
+      <button type="button" onclick="location.reload()">Recargar app</button>
+    </div>
+    <script>
+      setTimeout(() => {
+        document.querySelector('#startup p').textContent = 'Comprueba la conexión con el PC y vuelve a intentarlo.';
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

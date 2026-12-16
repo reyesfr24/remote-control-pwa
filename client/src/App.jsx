@@ -88,6 +88,7 @@ function SettingsSheet({ prefs, setPrefs, onClose, onUnpair }) {
       <p className="note">
         Limitación de Windows: si la ventana activa se ejecuta como administrador, el ratón y el teclado del mando no le llegan.
       </p>
+      <Btn icon="reload" className="wide subtle" label="Recargar app" onPress={() => location.reload()} />
       <button type="button" className={`btn wide ${confirm ? 'danger' : 'subtle'}`} onClick={() => (confirm ? onUnpair() : setConfirm(true))}>
         {confirm ? 'Pulsa otra vez para olvidar este PC' : 'Olvidar este PC (desemparejar)'}
       </button>
