@@ -39,22 +39,35 @@ function StatusBar({ conn, host, latency, status, timer, onPower, onSettings, on
   const now = useNow(!!timer);
   return (
     <header className="topbar">
-      <div className={`conn conn-${conn}`}>
-        <span className="dot" />
-        <span>{conn === 'online' && host ? host : CONN_LABEL[conn]}</span>
-        {conn === 'online' && latency != null && <small>{latency} ms</small>}
-      </div>
-      <div className="now-playing" title={status?.title}>
-        <span className={`eq ${status?.playing ? 'on' : ''}`} aria-label={status?.playing ? 'Sonando' : 'En silencio'}>
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="np-text">
-          <b>{status?.title || 'Sin ventana activa'}</b>
-          {status?.process && <small>{status.process}</small>}
-        </span>
-      </div>
+      {onMore ? (
+        <div className="phone-status">
+          <div className={`conn conn-${conn}`} role="status">
+            <span className="dot" />
+            <span>{CONN_LABEL[conn]}</span>
+            {conn === 'online' && host && <small>{host}</small>}
+          </div>
+          <b>{conn === 'online' ? status?.title || 'Sin ventana activa' : 'Mando PC'}</b>
+        </div>
+      ) : (
+        <>
+          <div className={`conn conn-${conn}`}>
+            <span className="dot" />
+            <span>{conn === 'online' && host ? host : CONN_LABEL[conn]}</span>
+            {conn === 'online' && latency != null && <small>{latency} ms</small>}
+          </div>
+          <div className="now-playing" title={status?.title}>
+            <span className={`eq ${status?.playing ? 'on' : ''}`} aria-label={status?.playing ? 'Sonando' : 'En silencio'}>
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="np-text">
+              <b>{status?.title || 'Sin ventana activa'}</b>
+              {status?.process && <small>{status.process}</small>}
+            </span>
+          </div>
+        </>
+      )}
       {timer && (
         <Btn className="timer-pill" icon="timer" label={formatLeft(timer.endsAt - now)} title="Temporizador" onPress={onPower} />
       )}
@@ -121,7 +134,7 @@ export default function App() {
   const [timer, setTimer] = useState(null);
   const [latency, setLatency] = useState(null);
   const [toast, setToast] = useState(null);
-  const [sheet, setSheet] = useState(null); // 'power' | 'shortcuts' | 'settings' | 'more'
+  const [sheet, setSheet] = useState(null);
   const [kbActive, setKbActive] = useState(false);
   const [prefs, setPrefsState] = useState(loadPrefs);
   const isPhone = useMatchMedia(PHONE_QUERY);
@@ -237,6 +250,9 @@ export default function App() {
           {/* Los botones van fuera del touchpad (hermanos, no hijos) para que tocarlos no haga clic en el PC. */}
           <div className="pad-wrap">
             {touchpad}
+            <button type="button" className="gesture-help" onClick={() => setSheet('gestures')}>
+              Guía de gestos
+            </button>
             <Btn
               icon="minimize"
               className="round pad-fab minimize-fab"
@@ -279,13 +295,23 @@ export default function App() {
         </div>
       )}
 
-      {conn !== 'online' && (
+      {!isPhone && conn !== 'online' && (
         <div className="offline-banner">
           <span className="spinner" /> {CONN_LABEL[conn]} — reintentando…
         </div>
       )}
       {toast && <div className={`toast ${toast.kind}`}>{toast.message}</div>}
 
+      {sheet === 'gestures' && (
+        <Modal title="Gestos del panel táctil" onClose={() => setSheet(null)}>
+          <dl className="gesture-list">
+            <dt>Un dedo</dt><dd>Desliza para mover el cursor. Toca para hacer clic.</dd>
+            <dt>Dos dedos</dt><dd>Desliza para desplazarte por la página. Toca para hacer clic derecho.</dd>
+            <dt>Arrastrar</dt><dd>Toca dos veces y mantén el dedo apoyado en el segundo toque mientras lo mueves.</dd>
+            <dt>Tres dedos</dt><dd>Desliza a izquierda o derecha para retroceder o avanzar en el vídeo.</dd>
+          </dl>
+        </Modal>
+      )}
       {sheet === 'more' && (
         <MoreSheet
           shortcuts={shortcuts}

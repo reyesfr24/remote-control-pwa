@@ -1288,6 +1288,8 @@ code {
    reproducción y volumen. El resto vive en el panel «Más». */
 
 .app.phone {
+  --text-dim: #9da6ba;
+  --line: #272d3b;
   padding: calc(var(--safe-t) + 6px) calc(var(--safe-r) + 8px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 8px);
   gap: 8px;
 }
@@ -1297,25 +1299,51 @@ code {
   gap: 6px;
 }
 
-/* Solo el punto de conexión; el nombre del PC y la latencia no caben. */
-.phone .conn {
-  padding: 0 12px;
+.phone-status {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 6px;
 }
 
-.phone .conn > span:not(.dot),
-.phone .conn small,
-.phone .np-text small {
-  display: none;
+.phone-status .conn {
+  height: auto;
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 12px;
+  color: #b6becf;
+  gap: 6px;
 }
 
-.phone .now-playing {
-  padding: 0 12px;
+.phone-status .dot { flex: none; }
+
+.phone-status small,
+.phone-status b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-status small { font-size: inherit; }
+.phone-status b {
+  display: block;
+  margin-top: 3px;
+  color: #edf0f7;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .phone .topbar .btn.round {
-  width: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  background: var(--panel-2);
+  border-color: var(--line);
+}
+
+.phone.disconnected .phone-layout {
+  opacity: .48;
+  pointer-events: none;
 }
 
 .phone .timer-pill {
@@ -1332,23 +1360,43 @@ code {
 
 .pad-wrap {
   flex: 1;
-  min-height: 160px;
+  min-height: 0;
   position: relative;
   display: flex;
 }
 
 .phone .touchpad {
+  background:
+    radial-gradient(circle, #879bc22b 1px, transparent 1.2px) center / 19px 19px,
+    radial-gradient(ellipse at top, #192032, #0d1018 78%);
+
   flex: 1;
   min-height: 0;
   border-radius: 20px;
 }
 
-/* Margen a los lados para que la ayuda no quede debajo del botón del teclado. */
-.phone .touchpad-hint {
-  font-size: 11px;
-  gap: 4px 12px;
-  padding: 0 60px;
+.phone .touchpad-hint { display: none; }
+
+.gesture-help {
+  position: absolute;
+  bottom: 13px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  color: #a7afc1;
+  font: 500 13px system-ui;
 }
+
+.gesture-help:active { background: var(--panel-2); }
+
+.gesture-list { margin: 0; }
+.gesture-list dt { color: #e6c672; font-weight: 600; }
+.gesture-list dd { margin: 5px 0 18px; line-height: 1.45; }
+.gesture-list dd:last-child { margin-bottom: 0; }
 
 .btn.round.pad-fab {
   position: absolute;
@@ -1377,8 +1425,15 @@ code {
   display: none;
 }
 
+.phone .btn.hero.accent {
+  background: linear-gradient(155deg, #f3cf75, #d6a53c);
+  color: #241a08;
+  border-color: #efc666;
+}
+
 .phone .media-main {
-  height: 72px;
+  height: clamp(62px, 9vh, 82px);
+  gap: 8px;
 }
 
 .phone .btn.hero .icon {
@@ -1400,7 +1455,32 @@ code {
 }
 
 .phone .media-row.small .btn {
-  min-height: 40px;
+  min-height: 44px;
+  background: transparent;
+  border-color: transparent;
+  color: #b8c2d6;
+  padding: 0;
+}
+
+.phone .media-row.small .btn:active {
+  background: var(--accent-soft);
+}
+
+.phone .media-row:not(.small) .btn {
+  flex-direction: row;
+  gap: 5px;
+  padding: 0 4px;
+}
+
+.phone .media-row:not(.small) .btn .btn-label {
+  font-size: 14px;
+  color: var(--text);
+}
+
+@media (max-height: 620px) {
+  .phone .media { padding: 6px; gap: 4px; }
+  .phone-layout { gap: 5px; }
+  .phone .volume.compact { padding: 4px; }
 }
 
 /* Volumen en una sola fila. */
