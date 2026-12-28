@@ -14,6 +14,8 @@ Todo desde el sofá o la cama, sin instalar nada en el móvil: es una PWA servid
 ![PWA](https://img.shields.io/badge/PWA-iPadOS%20%7C%20iOS-5A0FC8?logo=pwa&logoColor=white)
 ![Local first](https://img.shields.io/badge/100%25-red%20local-2ea44f)
 
+<img src="docs/img/movil.webp" alt="Mando PC en un iPhone, con el tema claro y con el tema oscuro" width="620">
+
 </div>
 
 ---
@@ -36,6 +38,7 @@ ningún servidor externo: el tráfico nunca sale de tu red.
 | 🚀 **Accesos directos** | Netflix, Prime Video, YouTube, Twitch, Movistar Plus+, RTVE Play… en modo quiosco y con perfil de navegador aislado. Se editan desde la propia app |
 | 🪟 **Ventanas y navegador** | Atrás/adelante, recargar, cerrar pestaña, zoom, Alt+Tab, mostrar escritorio, cerrar la ventana de la tele |
 | 🌙 **Energía** | Pantalla en negro, bloquear, hibernar, reiniciar, apagar y temporizador con **modo siesta** |
+| 🎨 **Tema claro y oscuro** | Paneles de cristal translúcido sobre un fondo de ondas. Sigue el tema del dispositivo o se fija el que prefieras |
 | 📡 **Estado en vivo** | Conexión y latencia, ventana activa del PC y si está sonando algo |
 | 🖥️ **Panel en el PC** | Ventana con el QR, la instalación del certificado, los dispositivos conectados y el registro |
 | 🔒 **Seguro por diseño** | HTTPS con CA propia, token de 256 bits, emparejamiento con código, listas blancas y solo red local |
@@ -77,8 +80,8 @@ flowchart LR
 - **Node.js 22** o superior.
 - iPad o iPhone en la **misma red wifi** (marcada como *Red privada* en Windows).
 
-> La versión actual está pensada para el **iPad en horizontal**. En vertical o en el iPhone funciona,
-> pero en una sola columna con scroll.
+> Está pensada para el **iPad en horizontal** y el **iPhone en vertical**. En las otras orientaciones
+> funciona, pero en una sola columna con scroll.
 
 ## 🚀 Puesta en marcha
 
@@ -163,12 +166,38 @@ El panel vive en `http://localhost:8080/panel` y solo responde al propio PC.
 
 ## 🎮 La app
 
+### En el iPad
+
 | Zona | Funciones |
 | --- | --- |
 | **Barra superior** | Conexión y latencia, ventana activa del PC y si está sonando algo, cuenta atrás del temporizador, atenuar la app, ajustes, energía |
-| **Izquierda** | Accesos directos (editar, añadir, borrar, reordenar), cerrar la ventana de la tele, atrás/adelante, recargar, cerrar pestaña, zoom, Alt+Tab, mostrar escritorio |
-| **Centro** | Touchpad y botones de clic |
-| **Derecha** | Play/pausa, ±10 s, pantalla completa del reproductor, F11, espacio, pista anterior/siguiente, subtítulos, volumen, flechas, Enter, Esc, Tab, retroceso y teclado de iOS |
+| **Izquierda** | Accesos directos (editar, añadir, borrar, reordenar), cerrar la ventana de la tele, flechas, Enter, Esc, Tab, retroceso, teclado de iOS, atrás/adelante, recargar, cerrar pestaña, minimizar, zoom, Alt+Tab, mostrar escritorio |
+| **Centro** | Touchpad |
+| **Derecha** | Play/pausa, ±10 s, pantalla completa del reproductor, F11, espacio, pista anterior/siguiente, subtítulos, silenciar el vídeo, doble clic y volumen |
+
+### En el iPhone
+
+El touchpad ocupa casi toda la pantalla y la reproducción y el volumen quedan al alcance del pulgar. El resto
+está en paneles que suben desde abajo y se cierran arrastrándolos.
+
+| Zona | Funciones |
+| --- | --- |
+| **Arriba** | Conexión y latencia, cuenta atrás del temporizador, más controles, ajustes y energía |
+| **Touchpad** | Los mismos gestos que en el iPad, con una luz que sigue al dedo |
+| **Debajo** | Minimizar la ventana, guía de gestos y teclado |
+| **Abajo** | Título de la ventana activa, reproducción y volumen |
+| **Más controles** | Accesos directos, teclas, navegador, F11, espacio y doble clic |
+
+### ⌨️ Escribir en el PC
+
+Al abrir el teclado aparece un campo con lo que vas escribiendo. Se puede tocar en cualquier punto para
+corregirlo y el cambio se hace también en el PC. Se vacía al pulsar Enter, hacer clic o usar otra tecla,
+porque el cursor del PC puede haberse movido.
+
+### 🎨 Ajustes
+
+Tema **automático**, **claro** u **oscuro**, atenuar la app para usarla a oscuras, y velocidad del cursor y
+del desplazamiento. Se guardan en cada dispositivo.
 
 ### 👆 Gestos del touchpad
 
@@ -282,7 +311,9 @@ remote-control-pwa/
 ├── client/              # PWA en React + Vite
 │   ├── public/          # manifest, service worker e iconos
 │   └── src/
+│       ├── assets/      # fondos de los temas claro y oscuro
 │       ├── components/  # Touchpad, Controls, Shortcuts, PowerSheet, Pairing…
+│       ├── viewport.js  # altura de pantalla y teclado en iOS
 │       └── remote.js    # cliente WebSocket
 ├── server/              # Servidor Node.js
 │   ├── index.js         # HTTP/HTTPS, API y WebSocket
@@ -294,6 +325,7 @@ remote-control-pwa/
 │   ├── panel.js         # panel local del PC
 │   ├── mdns.js          # anuncio mando-pc.local
 │   └── *.ps1            # helpers de Windows en PowerShell
+├── docs/img/            # captura de este README
 ├── scripts/             # firewall, autoarranque, lanzador e iconos
 ├── config/              # settings.json y shortcuts.json (se generan solos)
 └── data/                # token, certificados, perfiles y logs (no se sube)
