@@ -30,7 +30,7 @@ ningún servidor externo: el tráfico nunca sale de tu red.
 | | |
 | --- | --- |
 | 🖱️ **Touchpad con gestos** | Cursor con aceleración, clic, arrastrar, scroll con inercia, clic derecho y gestos de 3 dedos para avanzar o retroceder el vídeo |
-| ⌨️ **Teclado** | Teclado de iOS conectado al PC, flechas, Enter, Esc, Tab, retroceso y combinaciones habituales |
+| ⌨️ **Teclado** | Teclado de iOS conectado al PC, con el texto a la vista para corregirlo, flechas, Enter, Esc, Tab, retroceso y combinaciones habituales |
 | 🎬 **Reproducción** | Play/pausa, ±10 s, pista anterior/siguiente, subtítulos, pantalla completa del reproductor y F11 |
 | 🔊 **Volumen** | Subir, bajar y silenciar, con la barra de volumen de Windows en pantalla (opcional) |
 | 🚀 **Accesos directos** | Netflix, Prime Video, YouTube, Twitch, Movistar Plus+, RTVE Play… en modo quiosco y con perfil de navegador aislado. Se editan desde la propia app |

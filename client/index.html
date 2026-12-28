@@ -7,8 +7,25 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Mando PC" />
-    <meta name="theme-color" media="(max-width: 600px) and (orientation: portrait)" content="#090f19" />
-    <meta name="theme-color" content="#07080b" />
+    <meta name="theme-color" content="#123c6f" />
+    <script>
+      // Tema claro u oscuro: el elegido en Ajustes o, en automático, el del dispositivo.
+      (() => {
+        const system = matchMedia('(prefers-color-scheme: dark)');
+        let choice = 'auto';
+        try {
+          choice = JSON.parse(localStorage.getItem('mandopc.prefs'))?.theme || 'auto';
+        } catch {}
+        window.applyTheme = (next = choice) => {
+          choice = next;
+          const dark = choice === 'auto' ? system.matches : choice === 'dark';
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#123c6f' : '#aad0fc';
+        };
+        window.applyTheme();
+        system.addEventListener('change', () => window.applyTheme());
+      })();
+    </script>
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="/glacial-192.png" />
@@ -19,12 +36,14 @@
     <style>
       #startup {
         position: fixed; inset: 0; display: grid; place-content: center;
-        text-align: center; background: #090f19; color: white; font: 16px system-ui;
+        text-align: center; background: #aad0fc; color: #0b1530; font: 16px system-ui;
       }
       #startup button {
-        background: #90c9f8; color: #0a1a2a; border: 0; border-radius: 22px;
+        background: #1f55c9; color: white; border: 0; border-radius: 22px;
         padding: 14px 24px; font: inherit; font-weight: 600;
       }
+      [data-theme='dark'] #startup { background: #123c6f; color: white; }
+      [data-theme='dark'] #startup button { background: #6cb4ff; color: #07142f; }
       #root:not(:empty) + #startup { display: none; }
     </style>
     <div id="root"></div>

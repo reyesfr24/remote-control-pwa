@@ -46,7 +46,7 @@ export function ShortcutGrid({ shortcuts, send, onEdit, onOpened }) {
   );
 }
 
-const EMPTY = { id: '', name: '', url: 'https://', color: '#d4a531', browser: 'chrome', mode: 'kiosk', isolated: true, closePrevious: true, profile: '', icon: '' };
+const EMPTY = { id: '', name: '', url: 'https://', color: '#0a7aff', browser: 'chrome', mode: 'kiosk', isolated: true, closePrevious: true, profile: '', icon: '' };
 
 function slug(text) {
   return text

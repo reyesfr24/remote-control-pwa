@@ -1,9 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // Iconos de trazo (24x24) dibujados a mano para no depender de librerías.
 const PATHS = {
   gestures: 'M8 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-5a1.6 1.6 0 0 1 3.2 0v6-3a1.6 1.6 0 0 1 3.2 0v5a8 8 0 0 1-8 8c-3 0-5-1.6-6.5-4l-3.1-5a1.8 1.8 0 0 1 2.8-2.2L8 13Z',
-  cursor: 'M5 2l15 13-7 .2 3.5 6-3.4 1.6-3.3-6.2L5 21z',
   seekBack: 'M12 5a8.6 8.6 0 1 1-6.4 2.9M12 2 9 5l3 3',
   seekForward: 'M12 5a8.6 8.6 0 1 0 6.4 2.9M12 2l3 3-3 3',
   play: 'M7 5v14l11-7z',
@@ -24,8 +23,8 @@ const PATHS = {
   monitorOff: 'M3 5h18v11H3zM8 20h8M12 16v4M3 3l18 18',
   restart: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
-  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
-  apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  settings: 'M10.3 5.2L10.6 2.7L13.4 2.7L13.7 5.2L15.6 6.0L17.6 4.4L19.6 6.4L18.0 8.4L18.8 10.3L21.3 10.6L21.3 13.4L18.8 13.7L18.0 15.6L19.6 17.6L17.6 19.6L15.6 18.0L13.7 18.8L13.4 21.3L10.6 21.3L10.3 18.8L8.4 18.0L6.4 19.6L4.4 17.6L6.0 15.6L5.2 13.7L2.7 13.4L2.7 10.6L5.2 10.3L6.0 8.4L4.4 6.4L6.4 4.4L8.4 6.0zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  apps: 'M5.5 4h3A1.5 1.5 0 0 1 10 5.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3A1.5 1.5 0 0 1 5.5 4zM15.5 4h3A1.5 1.5 0 0 1 20 5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 14 8.5v-3A1.5 1.5 0 0 1 15.5 4zM5.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3A1.5 1.5 0 0 1 5.5 14zM15.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3a1.5 1.5 0 0 1 1.5-1.5z',
   close: 'M6 6l12 12M18 6 6 18',
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
@@ -50,15 +49,17 @@ const PATHS = {
   subtitles: 'M3 5h18v14H3zM7 15h4M13 15h4M7 11h10',
 };
 
+// Rellenos, como los controles de reproducción de Apple.
+const FILLED = new Set(['play', 'playpause', 'prev', 'next']);
+
 export function Icon({ name, size = 22 }) {
-  const filled = name === 'play';
   return (
     <svg
       className="icon"
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
+      fill={FILLED.has(name) ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"
@@ -70,9 +71,31 @@ export function Icon({ name, size = 22 }) {
   );
 }
 
+// Tras cada toque iOS genera un clic, y no siempre deja anularlo (p. ej. mientras el teclado se está
+// cerrando). Si llega tarde quitaría el foco al campo o pulsaría otra vez, así que se descarta.
+function dropGhostClick() {
+  const drop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'click') end();
+  };
+  const end = () => {
+    clearTimeout(timer);
+    for (const type of ['mousedown', 'mouseup', 'click']) window.removeEventListener(type, drop, true);
+    window.removeEventListener('touchstart', end, true);
+  };
+  for (const type of ['mousedown', 'mouseup', 'click']) window.addEventListener(type, drop, true);
+  window.addEventListener('touchstart', end, true); // un toque nuevo ya es del usuario
+  const timer = setTimeout(end, 700);
+}
+
 // Botón táctil: dispara al tocar (sin esperar al "click") y, con `repeat`, repite mientras se mantiene.
-export function Btn({ onPress, repeat = false, className = '', icon, label, title, children, disabled, style }) {
+// `onRelease`, en su lugar, dispara al levantar el dedo. Es para lo que saca o quita el teclado: iOS solo lo
+// abre con seguridad en ese momento y, si el botón se ha movido, el clic que genera después caería en otra
+// parte y quitaría el foco. Por eso se anula o, si no se puede, se descarta.
+export function Btn({ onPress, onRelease, repeat = false, className = '', icon, label, title, children, disabled, style }) {
   const timers = useRef({});
+  const scrolled = useRef(false);
   const press = useRef(onPress);
   press.current = onPress;
 
@@ -86,9 +109,10 @@ export function Btn({ onPress, repeat = false, className = '', icon, label, titl
   function down(e) {
     if (disabled) return;
     e.preventDefault();
+    scrolled.current = false;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     press.current?.();
-    if (repeat) {
+    if (repeat && onPress) {
       stop();
       timers.current.delay = setTimeout(() => {
         timers.current.interval = setInterval(() => press.current?.(), 110);
@@ -101,8 +125,20 @@ export function Btn({ onPress, repeat = false, className = '', icon, label, titl
       type="button"
       className={`btn ${className}`}
       onPointerDown={down}
+      onTouchEnd={
+        onRelease &&
+        ((e) => {
+          if (e.cancelable) e.preventDefault();
+          dropGhostClick();
+          if (!disabled && !scrolled.current) onRelease();
+        })
+      }
+      onClick={onRelease}
       onPointerUp={stop}
-      onPointerCancel={stop}
+      onPointerCancel={() => {
+        scrolled.current = true; // el toque ha acabado desplazando la hoja: no es una pulsación
+        stop();
+      }}
       onLostPointerCapture={stop}
       onContextMenu={(e) => e.preventDefault()}
       disabled={disabled}
@@ -131,15 +167,104 @@ export function Card({ title, children, className = '', action }) {
   );
 }
 
+// Lista agrupada al estilo de iOS. Las filas usan `onClick` y no `onPointerDown` como `Btn`:
+// ocupan todo el ancho y, si no, empezar a desplazar la hoja sobre una de ellas la activaría.
+export function List({ children }) {
+  return <div className="list">{children}</div>;
+}
+
+export function Row({ icon, tint, label, hint, detail, className = '', chevron = true, ...props }) {
+  return (
+    <button type="button" className={`row ${className}`} {...props}>
+      <span className="row-icon" style={{ '--tint': tint }}>
+        <Icon name={icon} size={20} />
+      </span>
+      <span className="row-text">
+        <span>{label}</span>
+        {hint && <small>{hint}</small>}
+      </span>
+      {detail && <span className="row-detail">{detail}</span>}
+      {chevron && <Icon name="navFwd" size={16} />}
+    </button>
+  );
+}
+
+export function SwitchRow({ icon, tint, label, checked, onChange }) {
+  return (
+    <label className="row">
+      <span className="row-icon" style={{ '--tint': tint }}>
+        <Icon name={icon} size={20} />
+      </span>
+      <span className="row-text">{label}</span>
+      <input className="switch" type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+// Indica si queda contenido por encima o por debajo de lo visible, para difuminar ese borde.
+function useScrollEdges(ref) {
+  const [edges, setEdges] = useState('');
+  useEffect(() => {
+    const el = ref.current;
+    const update = () => {
+      const above = el.scrollTop > 4;
+      const below = el.scrollHeight - el.clientHeight - el.scrollTop > 4;
+      setEdges(`${above ? 'more-above' : ''} ${below ? 'more-below' : ''}`);
+    };
+    // El contenido cambia de alto sin avisar (p. ej. al desplegar «Más»): se vigila cada bloque.
+    const sizes = new ResizeObserver(update);
+    const watch = () => {
+      sizes.disconnect();
+      for (const node of [el, ...el.children]) sizes.observe(node);
+    };
+    const blocks = new MutationObserver(watch);
+    watch();
+    blocks.observe(el, { childList: true });
+    el.addEventListener('scroll', update, { passive: true });
+    return () => {
+      sizes.disconnect();
+      blocks.disconnect();
+      el.removeEventListener('scroll', update);
+    };
+  }, [ref]);
+  return edges;
+}
+
 export function Modal({ title, onClose, children, wide }) {
+  const sheet = useRef(null);
+  const drag = useRef(null);
+  const body = useRef(null);
+  const edges = useScrollEdges(body);
+
+  // En el móvil la hoja se cierra arrastrando la cabecera hacia abajo, como en iOS.
+  const onDown = (e) => {
+    if (e.target.closest('button') || !sheet.current.closest('.phone')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { y: e.clientY, dy: 0 };
+    sheet.current.style.transition = 'none';
+  };
+  const onMove = (e) => {
+    if (!drag.current) return;
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y);
+    sheet.current.style.transform = `translateY(${drag.current.dy}px)`;
+  };
+  const onUp = (e) => {
+    if (!drag.current) return;
+    const close = e.type === 'pointerup' && drag.current.dy > 90;
+    drag.current = null;
+    if (close) return onClose();
+    sheet.current.style.transition = '';
+    sheet.current.style.transform = '';
+  };
+
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
-        <header className="modal-head">
+      <div ref={sheet} className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
+        <header className="modal-head" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <h2>{title}</h2>
-          <Btn icon="close" className="ghost round" title="Cerrar" onPress={onClose} />
+          <Btn icon="close" className="round modal-close" title="Cerrar" onPress={onClose} />
         </header>
-        <div className="modal-body">{children}</div>
+        <div ref={body} className={`modal-body ${edges}`}>{children}</div>
       </div>
     </div>
   );

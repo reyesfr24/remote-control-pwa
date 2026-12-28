@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrowserCard, KeysCard, MediaCard, PlayerKeys, VolumeCard } from './components/Controls.jsx';
 import KeyboardCapture from './components/KeyboardCapture.jsx';
 import Pairing from './components/Pairing.jsx';
 import PowerSheet, { formatLeft, useNow } from './components/PowerSheet.jsx';
 import { ShortcutEditor, ShortcutGrid } from './components/Shortcuts.jsx';
 import Touchpad from './components/Touchpad.jsx';
-import { Btn, Icon, Modal } from './components/ui.jsx';
+import { Btn, List, Modal, Row, SwitchRow } from './components/ui.jsx';
 import { Remote, loadToken, saveToken } from './remote.js';
+import { setTyping } from './viewport.js';
 
 const PREFS_KEY = 'mandopc.prefs';
-const DEFAULT_PREFS = { sensitivity: 1.4, scrollSensitivity: 1, dim: false };
+const DEFAULT_PREFS = { sensitivity: 1.4, scrollSensitivity: 1, dim: false, theme: 'auto' };
 
 function loadPrefs() {
   try {
@@ -19,6 +20,12 @@ function loadPrefs() {
   }
 }
 
+// Órdenes que no cambian dónde se está escribiendo en el PC.
+const KEEPS_TEXT = new Set(['move', 'scroll', 'volume', 'media', 'up', 'timer.set', 'timer.cancel', 'shortcuts.save']);
+
+const SHEET_OUT_MS = 300; // --sheet-out de styles.css más un margen para que la animación acabe
+
+const THEMES = { auto: 'Automático', light: 'Claro', dark: 'Oscuro' };
 const CONN_LABEL = { connecting: 'Conectando…', online: 'Conectado', offline: 'Sin conexión', unauthorized: 'No autorizado' };
 
 // Móvil en vertical: touchpad arriba, reproducción y volumen abajo, el resto en el panel «Más».
@@ -37,45 +44,44 @@ function useMatchMedia(query) {
 
 function StatusBar({ conn, host, latency, status, timer, onPower, onSettings, onDim, dim, onMore }) {
   const now = useNow(!!timer);
+  const timerBtn = timer && (
+    <Btn className="timer-pill" icon="timer" label={formatLeft(timer.endsAt - now)} title="Temporizador" onPress={onPower} />
+  );
   return (
     <header className="topbar">
-      {onMore ? (
-        <div className={`conn conn-${conn}`} role="status">
+      <div className={`conn conn-${conn}`}>
+        <h1>{host || 'Mando PC'}</h1>
+        <p>
           <span className="dot" />
-          <span>{conn === 'online' ? host || 'PC conectado' : CONN_LABEL[conn]}</span>
+          <span role="status">{CONN_LABEL[conn]}</span>
+          {/* En el móvil no caben el nombre, la cápsula y el temporizador: este ocupa el sitio de la latencia. */}
+          {onMore && timerBtn}
+          {conn === 'online' && latency != null && !(onMore && timer) && <span>· {latency} ms</span>}
+        </p>
+      </div>
+      {!onMore && (
+        <div className="now-playing" title={status?.title}>
+          <span className={`eq ${status?.playing ? 'on' : ''}`} aria-label={status?.playing ? 'Sonando' : 'En silencio'}>
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="np-text">
+            <b>{status?.title || 'Sin ventana activa'}</b>
+            {status?.process && <small>{status.process}</small>}
+          </span>
         </div>
-      ) : (
-        <>
-          <div className={`conn conn-${conn}`}>
-            <span className="dot" />
-            <span>{conn === 'online' && host ? host : CONN_LABEL[conn]}</span>
-            {conn === 'online' && latency != null && <small>{latency} ms</small>}
-          </div>
-          <div className="now-playing" title={status?.title}>
-            <span className={`eq ${status?.playing ? 'on' : ''}`} aria-label={status?.playing ? 'Sonando' : 'En silencio'}>
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="np-text">
-              <b>{status?.title || 'Sin ventana activa'}</b>
-              {status?.process && <small>{status.process}</small>}
-            </span>
-          </div>
-        </>
       )}
-      {timer && (
-        <Btn className="timer-pill" icon="timer" label={formatLeft(timer.endsAt - now)} title="Temporizador" onPress={onPower} />
-      )}
-      {onMore ? (
-        <Btn icon="apps" className="ghost round" title="Más controles" onPress={onMore} />
-      ) : (
-        <>
+      {!onMore && timerBtn}
+      <div className="toolbar">
+        {onMore ? (
+          <Btn icon="apps" className="ghost round" title="Más controles" onPress={onMore} />
+        ) : (
           <Btn icon="dim" className={`ghost round ${dim ? 'on' : ''}`} title="Atenuar la app" onPress={onDim} />
-          <Btn icon="settings" className="ghost round" title="Ajustes" onPress={onSettings} />
-        </>
-      )}
-      <Btn icon="power" className="round power-trigger" title="Energía" onPress={onPower} />
+        )}
+        <Btn icon="settings" className="ghost round" title="Ajustes" onPress={onSettings} />
+        <Btn icon="power" className="ghost round power-trigger" title="Energía" onPress={onPower} />
+      </div>
     </header>
   );
 }
@@ -84,39 +90,57 @@ function SettingsSheet({ prefs, setPrefs, onClose, onUnpair }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <Modal title="Ajustes" onClose={onClose}>
-      <label className="range-row">
-        <span>Velocidad del cursor</span>
-        <input type="range" min="0.5" max="3" step="0.1" value={prefs.sensitivity} onChange={(e) => setPrefs({ ...prefs, sensitivity: Number(e.target.value) })} />
-        <b>{prefs.sensitivity.toFixed(1)}</b>
-      </label>
-      <label className="range-row">
-        <span>Velocidad del scroll</span>
-        <input type="range" min="0.3" max="3" step="0.1" value={prefs.scrollSensitivity} onChange={(e) => setPrefs({ ...prefs, scrollSensitivity: Number(e.target.value) })} />
-        <b>{prefs.scrollSensitivity.toFixed(1)}</b>
-      </label>
+      <h3 className="section-title">Apariencia</h3>
+      <div className="segmented" role="group" aria-label="Apariencia">
+        {Object.entries(THEMES).map(([id, label]) => (
+          <button key={id} type="button" className={prefs.theme === id ? 'on' : ''} aria-pressed={prefs.theme === id} onClick={() => setPrefs({ ...prefs, theme: id })}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <List>
+        <SwitchRow icon="dim" tint="#5e5ce6" label="Atenuar la app" checked={prefs.dim} onChange={(dim) => setPrefs({ ...prefs, dim })} />
+      </List>
+      <h3 className="section-title">Velocidad del panel táctil</h3>
+      <div className="list">
+        <label className="range-row">
+          <span>Cursor</span>
+          <input className="slider" style={{ '--fill-to': `${((prefs.sensitivity - 0.5) / 2.5) * 100}%` }} type="range" min="0.5" max="3" step="0.1" value={prefs.sensitivity} onChange={(e) => setPrefs({ ...prefs, sensitivity: Number(e.target.value) })} />
+          <b>{prefs.sensitivity.toFixed(1)}</b>
+        </label>
+        <label className="range-row">
+          <span>Desplazamiento</span>
+          <input className="slider" style={{ '--fill-to': `${((prefs.scrollSensitivity - 0.3) / 2.7) * 100}%` }} type="range" min="0.3" max="3" step="0.1" value={prefs.scrollSensitivity} onChange={(e) => setPrefs({ ...prefs, scrollSensitivity: Number(e.target.value) })} />
+          <b>{prefs.scrollSensitivity.toFixed(1)}</b>
+        </label>
+      </div>
       <p className="note">
         Limitación de Windows: si la ventana activa se ejecuta como administrador, el ratón y el teclado del mando no le llegan.
       </p>
-      <Btn icon="reload" className="wide subtle" label="Recargar app" onPress={() => location.reload()} />
-      <button type="button" className={`btn wide ${confirm ? 'danger' : 'subtle'}`} onClick={() => (confirm ? onUnpair() : setConfirm(true))}>
-        {confirm ? 'Pulsa otra vez para olvidar este PC' : 'Olvidar este PC (desemparejar)'}
-      </button>
+      <List>
+        <Row icon="reload" tint="#3b74de" label="Recargar app" onClick={() => location.reload()} />
+        <Row
+          icon="trash"
+          tint="#e5342b"
+          className={`destructive ${confirm ? 'armed' : ''}`}
+          label={confirm ? 'Pulsa otra vez para olvidar este PC' : 'Olvidar este PC'}
+          hint={confirm ? 'Para confirmar' : 'Tendrás que volver a emparejarlo.'}
+          chevron={!confirm}
+          onClick={() => (confirm ? onUnpair() : setConfirm(true))}
+        />
+      </List>
     </Modal>
   );
 }
 
-// Panel del móvil con lo que no cabe en pantalla: accesos, teclas, navegador y ajustes.
-function MoreSheet({ shortcuts, send, kbActive, onKeyboard, onEditShortcuts, onSettings, onDim, dim, onClose }) {
+// Panel del móvil con lo que no cabe en pantalla: accesos, teclas y navegador.
+function MoreSheet({ shortcuts, send, kbActive, onKeyboard, onEditShortcuts, onClose }) {
   return (
     <Modal title="Más controles" onClose={onClose}>
       <PlayerKeys send={send} />
       <ShortcutGrid shortcuts={shortcuts} send={send} onEdit={onEditShortcuts} onOpened={onClose} />
       <KeysCard send={send} onKeyboard={onKeyboard} keyboardActive={kbActive} />
       <BrowserCard send={send} />
-      <div className="more-actions">
-        <Btn icon="dim" label={dim ? 'Quitar atenuado' : 'Atenuar la app'} className={dim ? 'accent' : ''} onPress={onDim} />
-        <Btn icon="settings" label="Ajustes" onPress={onSettings} />
-      </div>
     </Modal>
   );
 }
@@ -132,6 +156,8 @@ export default function App() {
   const [latency, setLatency] = useState(null);
   const [toast, setToast] = useState(null);
   const [sheet, setSheet] = useState(null);
+  const [sheetClosing, setSheetClosing] = useState(false);
+  const sheetTimer = useRef(0);
   const [kbActive, setKbActive] = useState(false);
   const [prefs, setPrefsState] = useState(loadPrefs);
   const isPhone = useMatchMedia(PHONE_QUERY);
@@ -144,6 +170,7 @@ export default function App() {
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(p));
     } catch {}
+    window.applyTheme(p.theme); // definida en index.html, para que el tema esté puesto antes de pintar
   };
 
   const showToast = useCallback((message, kind = 'info') => {
@@ -196,17 +223,47 @@ export default function App() {
     return () => r.close();
   }, [token, showToast]);
 
-  const send = useCallback((msg) => {
+  const sendRaw = useCallback((msg) => {
     if (!remote.current?.send(msg) && msg.type !== 'move' && msg.type !== 'scroll') showToast('Sin conexión con el PC', 'error');
   }, [showToast]);
 
+  // Un clic o una tecla pueden mover el cursor del PC: lo ya escrito deja de poder corregirse desde el móvil.
+  const send = useCallback((msg) => {
+    sendRaw(msg);
+    if (!KEEPS_TEXT.has(msg.type)) kb.current?.reset();
+  }, [sendRaw]);
+
+  // Tras un corte no se sabe qué llegó al PC, así que se empieza de cero.
+  useEffect(() => kb.current?.reset(), [conn]);
+
+  useLayoutEffect(() => {
+    setTyping(kbActive && isPhone, () => {
+      kb.current?.close();
+      setKbActive(false);
+    });
+  }, [kbActive, isPhone]);
+
   const onSeek = useCallback((dir) => send({ type: 'seek', dir }), [send]);
+
+  const openSheet = (name) => {
+    clearTimeout(sheetTimer.current);
+    setSheetClosing(false);
+    setSheet(name);
+  };
+
+  // El panel sigue montado mientras se anima la salida (.sheet-closing en styles.css).
+  const closeSheet = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return openSheet(null);
+    setSheetClosing(true);
+    clearTimeout(sheetTimer.current);
+    sheetTimer.current = setTimeout(() => openSheet(null), SHEET_OUT_MS);
+  };
 
   const unpair = () => {
     remote.current?.close();
     saveToken(null);
     setToken(null);
-    setSheet(null);
+    openSheet(null);
   };
 
   if (!token || conn === 'unauthorized') {
@@ -222,25 +279,33 @@ export default function App() {
     );
   }
 
-  const toggleKeyboard = () => (kbActive ? kb.current.close() : kb.current.open());
+  // En el móvil estos botones solo se ven sin teclado (al salir los tapa), así que siempre lo abren, aunque
+  // el campo conserve el foco. Se cierra con «Cerrar» o desde el propio teclado.
+  const kbToggles = kbActive && !isPhone;
+  const toggleKeyboard = () => (kbToggles ? kb.current.close() : kb.current.open());
   const toggleDim = () => setPrefs({ ...prefs, dim: !prefs.dim });
   const touchpad = <Touchpad send={send} sensitivity={prefs.sensitivity} scrollSensitivity={prefs.scrollSensitivity} onSeek={onSeek} />;
   const media = <MediaCard phone={isPhone} status={status} send={send} seekSeconds={hello?.seekSeconds ?? 10} />;
 
   return (
-    <div className={`app ${isPhone ? 'phone' : ''} ${prefs.dim ? 'dim' : ''} ${conn !== 'online' ? 'disconnected' : ''}`}>
-      <StatusBar
-        conn={conn}
-        host={hello?.host}
-        latency={latency}
-        status={status}
-        timer={timer}
-        dim={prefs.dim}
-        onDim={toggleDim}
-        onPower={() => setSheet('power')}
-        onSettings={() => setSheet('settings')}
-        onMore={isPhone ? () => setSheet('more') : null}
-      />
+    <div className={`app ${isPhone ? 'phone' : ''} ${prefs.dim ? 'dim' : ''} ${conn !== 'online' ? 'disconnected' : ''} ${conn === 'connecting' ? 'connecting' : ''} ${sheetClosing ? 'sheet-closing' : ''}`}>
+      {/* En el móvil, el campo de escritura sustituye a la barra superior. Va fuera de los dos diseños para
+          que no se vuelva a montar (y pierda el foco) al girarlo. */}
+      <div className="app-head">
+        <StatusBar
+          conn={conn}
+          host={hello?.host}
+          latency={latency}
+          status={status}
+          timer={timer}
+          dim={prefs.dim}
+          onDim={toggleDim}
+          onPower={() => openSheet('power')}
+          onSettings={() => openSheet('settings')}
+          onMore={isPhone ? () => openSheet('more') : null}
+        />
+        <KeyboardCapture ref={kb} send={sendRaw} active={kbActive} onActiveChange={setKbActive} />
+      </div>
 
       {isPhone ? (
         <main className="phone-layout">
@@ -248,9 +313,10 @@ export default function App() {
           <div className="pad-wrap">
             {touchpad}
             <div className="pad-caption" aria-hidden="true">
-              <Icon name="cursor" size={38} />
-              Panel táctil
+              Desliza para mover · Toca para hacer clic
             </div>
+          </div>
+          <div className="phone-deck">
             <div className="pad-tools">
               <Btn
                 icon="minimize"
@@ -258,23 +324,22 @@ export default function App() {
                 title="Minimizar la ventana de la pantalla"
                 onPress={() => send({ type: 'window.minimize' })}
               />
-              <Btn icon="gestures" label="Gestos" onPress={() => setSheet('gestures')} />
+              <Btn icon="gestures" label="Gestos" onPress={() => openSheet('gestures')} />
               <Btn
                 icon="keyboard"
-                className={`kbd-fab ${kbActive ? 'accent' : ''}`}
-                label={kbActive ? 'Ocultar' : 'Teclado'}
-                title={kbActive ? 'Ocultar teclado' : 'Teclado'}
-                onPress={toggleKeyboard}
+                className="kbd-fab"
+                label="Teclado"
+                onRelease={toggleKeyboard}
               />
             </div>
+            {media}
+            <VolumeCard send={send} level={volume.level} muted={volume.muted} compact />
           </div>
-          {media}
-          <VolumeCard send={send} level={volume.level} muted={volume.muted} compact />
         </main>
       ) : (
       <main className="layout">
         <aside className="col col-left">
-          <ShortcutGrid shortcuts={shortcuts} send={send} onEdit={() => setSheet('shortcuts')} />
+          <ShortcutGrid shortcuts={shortcuts} send={send} onEdit={() => openSheet('shortcuts')} />
           <KeysCard send={send} onKeyboard={toggleKeyboard} keyboardActive={kbActive} />
           <BrowserCard send={send} />
         </aside>
@@ -289,14 +354,6 @@ export default function App() {
       </main>
       )}
 
-      <KeyboardCapture ref={kb} send={send} onActiveChange={setKbActive} />
-      {kbActive && (
-        <div className="kbd-banner">
-          <Icon name="keyboard" /> Escribiendo en el PC
-          <Btn label="Cerrar" className="small" onPress={() => kb.current.close()} />
-        </div>
-      )}
-
       {!isPhone && conn !== 'online' && (
         <div className="offline-banner">
           <span className="spinner" /> {CONN_LABEL[conn]} — reintentando…
@@ -305,7 +362,7 @@ export default function App() {
       {toast && <div className={`toast ${toast.kind}`}>{toast.message}</div>}
 
       {sheet === 'gestures' && (
-        <Modal title="Gestos del panel táctil" onClose={() => setSheet(null)}>
+        <Modal title="Gestos del panel táctil" onClose={closeSheet}>
           <dl className="gesture-list">
             <dt>Un dedo</dt><dd>Desliza para mover el cursor. Toca para hacer clic.</dd>
             <dt>Dos dedos</dt><dd>Desliza para desplazarte por la página. Toca para hacer clic derecho.</dd>
@@ -318,22 +375,19 @@ export default function App() {
         <MoreSheet
           shortcuts={shortcuts}
           send={send}
-          kbActive={kbActive}
+          kbActive={kbToggles}
           // El teclado se abre dentro del toque (si no, iOS no lo saca) y el panel se cierra para escribir.
           onKeyboard={() => {
             toggleKeyboard();
-            setSheet(null);
+            closeSheet();
           }}
-          onEditShortcuts={() => setSheet('shortcuts')}
-          onSettings={() => setSheet('settings')}
-          onDim={toggleDim}
-          dim={prefs.dim}
-          onClose={() => setSheet(null)}
+          onEditShortcuts={() => openSheet('shortcuts')}
+          onClose={closeSheet}
         />
       )}
-      {sheet === 'power' && <PowerSheet send={send} timer={timer} onClose={() => setSheet(null)} />}
-      {sheet === 'shortcuts' && <ShortcutEditor shortcuts={shortcuts} send={send} onClose={() => setSheet(null)} />}
-      {sheet === 'settings' && <SettingsSheet prefs={prefs} setPrefs={setPrefs} onClose={() => setSheet(null)} onUnpair={unpair} />}
+      {sheet === 'power' && <PowerSheet send={send} timer={timer} onClose={closeSheet} />}
+      {sheet === 'shortcuts' && <ShortcutEditor shortcuts={shortcuts} send={send} onClose={closeSheet} />}
+      {sheet === 'settings' && <SettingsSheet prefs={prefs} setPrefs={setPrefs} onClose={closeSheet} onUnpair={unpair} />}
     </div>
   );
 }

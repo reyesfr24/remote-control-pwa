@@ -21,6 +21,7 @@ function centroid(touches) {
 
 export default function Touchpad({ send, sensitivity, scrollSensitivity, onSeek }) {
   const ref = useRef(null);
+  const glow = useRef(null);
   const opts = useRef({ send, sensitivity, scrollSensitivity, onSeek });
   opts.current = { send, sensitivity, scrollSensitivity, onSeek };
 
@@ -80,6 +81,11 @@ export default function Touchpad({ send, sensitivity, scrollSensitivity, onSeek 
       setTimeout(() => dot.remove(), 450);
     };
 
+    const moveGlow = () => {
+      const rect = el.getBoundingClientRect();
+      glow.current.style.transform = `translate(${g.last.x - rect.left}px, ${g.last.y - rect.top}px)`;
+    };
+
     const onStart = (e) => {
       e.preventDefault();
       stopInertia();
@@ -102,6 +108,7 @@ export default function Touchpad({ send, sensitivity, scrollSensitivity, onSeek 
       g.fingers = Math.max(g.fingers, touches.length);
       g.last = centroid(touches);
       g.lastTime = performance.now();
+      moveGlow();
       el.classList.add('active');
     };
 
@@ -114,6 +121,7 @@ export default function Touchpad({ send, sensitivity, scrollSensitivity, onSeek 
       const dy = c.y - g.last.y;
       const dt = Math.max(1, now - g.lastTime);
       g.last = c;
+      moveGlow();
       g.lastTime = now;
       g.travel += Math.hypot(dx, dy);
       const { sensitivity, scrollSensitivity } = opts.current;
@@ -239,6 +247,7 @@ export default function Touchpad({ send, sensitivity, scrollSensitivity, onSeek 
 
   return (
     <div className="touchpad" ref={ref}>
+      <div className="pad-glow" ref={glow} />
       <div className="touchpad-hint">
         <span>1 dedo · mover / tocar = clic</span>
         <span>2 dedos · scroll / tocar = clic derecho</span>

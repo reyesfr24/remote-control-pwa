@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Btn, Icon, Modal } from './ui.jsx';
+import { Btn, Icon, List, Modal, Row } from './ui.jsx';
 
 const ACTIONS = [
-  { id: 'monitorOff', label: 'Pantalla en negro', icon: 'monitorOff', hint: 'El sonido sigue. Se quita al tocar el touchpad.' },
-  { id: 'lock', label: 'Bloquear', icon: 'lock', hint: 'Pantalla de bloqueo de Windows.' },
-  { id: 'hibernate', label: 'Hibernar', icon: 'moon', confirm: true, hint: 'Guarda todo y apaga. Al encender sigue donde estaba.' },
-  { id: 'restart', label: 'Reiniciar', icon: 'restart', confirm: true },
-  { id: 'shutdown', label: 'Apagar PC', icon: 'power', confirm: true, danger: true },
+  { id: 'monitorOff', label: 'Pantalla en negro', icon: 'monitorOff', tint: '#3a3a3c', hint: 'El sonido sigue. Se quita al tocar el touchpad.' },
+  { id: 'lock', label: 'Bloquear', icon: 'lock', tint: '#3b74de', hint: 'Pantalla de bloqueo de Windows.' },
+  { id: 'hibernate', label: 'Hibernar', icon: 'moon', tint: '#5e5ce6', confirm: true, hint: 'Guarda todo y apaga. Al encender sigue donde estaba.' },
+  { id: 'restart', label: 'Reiniciar', icon: 'restart', tint: '#e07b00', confirm: true, hint: 'Cierra todo y vuelve a arrancar.' },
+  { id: 'shutdown', label: 'Apagar PC', icon: 'power', tint: '#e5342b', confirm: true, danger: true, hint: 'Cierra todo y apaga.' },
 ];
 
 const TIMER_ACTIONS = { shutdown: 'apagar', hibernate: 'hibernar', monitorOff: 'poner la pantalla en negro' };
@@ -56,20 +56,20 @@ export default function PowerSheet({ send, timer, onClose }) {
 
   return (
     <Modal title="Energía" onClose={onClose} wide>
-      <div className="power-grid">
+      <List>
         {ACTIONS.map((a) => (
-          <Btn
+          <Row
             key={a.id}
-            className={`power-btn ${a.danger ? 'danger-soft' : ''} ${armed === a.id ? 'armed' : ''}`}
-            onPress={() => run(a)}
-          >
-            <Icon name={a.icon} size={30} />
-            <span className="btn-label">{armed === a.id ? 'Pulsa otra vez' : a.label}</span>
-            {a.hint && armed !== a.id && <small>{a.hint}</small>}
-            {armed === a.id && <small>para confirmar</small>}
-          </Btn>
+            icon={a.icon}
+            tint={a.tint}
+            className={`${a.danger ? 'destructive' : ''} ${armed === a.id ? 'armed' : ''}`}
+            label={armed === a.id ? `${a.label}: pulsa otra vez` : a.label}
+            hint={armed === a.id ? 'Para confirmar' : a.hint}
+            chevron={armed !== a.id}
+            onClick={() => run(a)}
+          />
         ))}
-      </div>
+      </List>
 
       <h3 className="section-title">
         <Icon name="timer" /> Temporizador

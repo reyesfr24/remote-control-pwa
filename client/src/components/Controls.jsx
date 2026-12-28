@@ -83,7 +83,7 @@ export function VolumeCard({ send, level, muted, compact = false }) {
       min="0"
       max="100"
       value={local}
-      style={{ '--fill': `${local}%` }}
+      style={{ '--fill-to': `${local}%` }}
       onPointerDown={() => (dragging.current = true)}
       onChange={onChange}
       onPointerUp={onEnd}
@@ -143,7 +143,7 @@ export function KeysCard({ send, onKeyboard, keyboardActive }) {
             icon="keyboard"
             label={keyboardActive ? 'Ocultar' : 'Teclado'}
             className={keyboardActive ? 'accent' : ''}
-            onPress={onKeyboard}
+            onRelease={onKeyboard}
           />
           <Btn label="Esc" onPress={key('escape')} />
           <Btn label="Tab" onPress={key('tab')} />
@@ -157,6 +157,11 @@ export function KeysCard({ send, onKeyboard, keyboardActive }) {
 // Poco usado: una fila compacta; el resto se despliega con «más».
 export function BrowserCard({ send }) {
   const [more, setMore] = useState(false);
+  const extra = useRef(null);
+  // La segunda fila puede salir por debajo de lo visible: se desplaza hasta ella.
+  useEffect(() => {
+    if (more) extra.current.closest('.card').scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [more]);
   const key = (name) => () => send({ type: 'key', name });
   return (
     <Card className="browser">
@@ -169,7 +174,7 @@ export function BrowserCard({ send }) {
         <Btn label={more ? 'Menos' : 'Más'} className={more ? 'accent' : ''} onPress={() => setMore(!more)} />
       </div>
       {more && (
-        <div className="browser-row">
+        <div ref={extra} className="browser-row">
           <Btn icon="zoomOut" title="Alejar (Ctrl -)" repeat onPress={key('ctrl+minus')} />
           <Btn icon="zoomIn" title="Acercar (Ctrl +)" repeat onPress={key('ctrl+plus')} />
           <Btn label="Alt+Tab" title="Cambiar de ventana" onPress={key('alt+tab')} />
